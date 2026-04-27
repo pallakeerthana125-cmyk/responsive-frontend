@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Customer Reviews - MK Boutique</title>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+
+<style>
+body {
+    background-color: #f8f1f1;
+}
+
+/* Review Card */
+.review-card {
+    background: white;
+    padding: 15px;
+    border-radius: 10px;
+    margin-bottom: 15px;
+    display: flex;
+    gap: 15px;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.review-left {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+}
+
+.review-card img {
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+    object-fit: cover;
+    cursor: pointer;
+}
+
+/* Buttons */
+.btn-sm {
+    margin-right: 5px;
+}
+
+/* Form */
+.form-box {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+}
+
+/* IMAGE MODAL */
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 999;
+    padding-top: 60px;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0,0,0,0.9);
+    text-align: center;
+}
+
+.modal img {
+    max-width: 80%;
+    max-height: 80%;
+    transition: transform 0.3s;
+    cursor: zoom-in;
+}
+
+.close {
+    position: absolute;
+    top: 20px;
+    right: 30px;
+    color: white;
+    font-size: 30px;
+    cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar navbar-dark bg-dark navbar-expand-lg">
+<div class="container">
+<a class="navbar-brand">MK Boutique</a>
+
+<ul class="navbar-nav ms-auto">
+<li class="nav-item"><a class="nav-link" href="index.html">Shop</a></li>
+<li class="nav-item"><a class="nav-link" href="reviews.html">Reviews</a></li>
+<li class="nav-item"><a class="nav-link" href="contact.html">Contact</a></li>
+</ul>
+
+</div>
+</nav>
+
+<div class="container mt-4">
+
+<h2 class="text-center mb-4">Customer Reviews</h2>
+
+<!-- FORM -->
+<div class="form-box mb-4">
+
+<h5>Add / Edit Review</h5>
+
+<input type="hidden" id="editIndex">
+
+<input type="text" id="name" class="form-control mb-2" placeholder="Your Name">
+
+<input type="file" id="image" class="form-control mb-2">
+
+<textarea id="review" class="form-control mb-2" placeholder="Write your review..."></textarea>
+
+<button class="btn btn-success w-100" onclick="saveReview()">Submit Review</button>
+
+</div>
+
+<!-- LIST -->
+<div id="reviewList"></div>
+
+</div>
+
+<!-- IMAGE MODAL -->
+<div id="modal" class="modal">
+<span class="close" onclick="closeModal()">×</span>
+<img id="modalImg">
+</div>
+
+<script>
+
+let reviews = JSON.parse(localStorage.getItem("reviews")) || [];
+
+// DISPLAY
+function displayReviews(){
+    let container = document.getElementById("reviewList");
+    container.innerHTML = "";
+
+    reviews.forEach((r, index) => {
+        container.innerHTML += `
+        <div class="review-card">
+
+            <div class="review-left">
+                <img src="${r.image}" onclick="openModal('${r.image}')">
+
+                <div>
+                    <h6>${r.name}</h6>
+                    <p>${r.text}</p>
+                </div>
+            </div>
+
+            <div>
+                <button class="btn btn-warning btn-sm" onclick="editReview(${index})">Edit</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteReview(${index})">Delete</button>
+            </div>
+
+        </div>`;
+    });
+}
+
+displayReviews();
+
+// SAVE (ADD / UPDATE)
+function saveReview(){
+    let name = document.getElementById("name").value;
+    let review = document.getElementById("review").value;
+    let file = document.getElementById("image").files[0];
+    let editIndex = document.getElementById("editIndex").value;
+
+    if(name === "" || review === ""){
+        alert("Please fill name and review");
+        return;
+    }
+
+    // If editing WITHOUT changing image
+    if(editIndex !== "" && !file){
+        reviews[editIndex].name = name;
+        reviews[editIndex].text = review;
+    }
+
+    // If image selected
+    if(file){
+        let reader = new FileReader();
+
+        reader.onload = function(e){
+
+            let newData = {
+                name: name,
+                text: review,
+                image: e.target.result
+            };
+
+            if(editIndex === ""){
+                reviews.push(newData);
+            } else {
+                reviews[editIndex] = newData;
+            }
+
+            localStorage.setItem("reviews", JSON.stringify(reviews));
+            resetForm();
+            displayReviews();
+        };
+
+        reader.readAsDataURL(file);
+        return;
+    }
+
+    localStorage.setItem("reviews", JSON.stringify(reviews));
+    resetForm();
+    displayReviews();
+}
+
+// EDIT
+function editReview(index){
+    let r = reviews[index];
+
+    document.getElementById("name").value = r.name;
+    document.getElementById("review").value = r.text;
+    document.getElementById("editIndex").value = index;
+}
+
+// DELETE
+function deleteReview(index){
+    if(confirm("Delete this review?")){
+        reviews.splice(index,1);
+        localStorage.setItem("reviews", JSON.stringify(reviews));
+        displayReviews();
+    }
+}
+
+// RESET FORM
+function resetForm(){
+    document.getElementById("name").value = "";
+    document.getElementById("review").value = "";
+    document.getElementById("image").value = "";
+    document.getElementById("editIndex").value = "";
+}
+
+// IMAGE ZOOM
+function openModal(imgSrc){
+    let modal = document.getElementById("modal");
+    let img = document.getElementById("modalImg");
+
+    modal.style.display = "block";
+    img.src = imgSrc;
+}
+
+function closeModal(){
+    document.getElementById("modal").style.display = "none";
+}
+
+// Zoom in/out on click
+let zoom = 1;
+document.getElementById("modalImg").addEventListener("click", function(){
+    zoom = (zoom === 1) ? 2 : 1;
+    this.style.transform = "scale(" + zoom + ")";
+});
+
+</script>
+
+</body>
+</html>
